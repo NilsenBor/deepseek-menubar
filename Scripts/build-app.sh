@@ -7,11 +7,11 @@ CONFIG="${1:-release}"
 cd "$ROOT"
 
 if [[ ! -f "Resources/Info.plist" ]]; then
-    echo "Не найден Resources/Info.plist" >&2
+    echo "Resources/Info.plist not found" >&2
     exit 1
 fi
 
-# Доп. флаги для окружений с ограничениями, например:
+# Extra flags for restricted environments, e.g.:
 # SWIFTPM_FLAGS="--disable-sandbox --scratch-path .build" ./Scripts/build-app.sh
 EXTRA_FLAGS=()
 if [[ -n "${SWIFTPM_FLAGS:-}" ]]; then
@@ -23,9 +23,9 @@ swift build -c "$CONFIG" "${EXTRA_FLAGS[@]}"
 BIN_DIR="$(swift build -c "$CONFIG" "${EXTRA_FLAGS[@]}" --show-bin-path)"
 APP="$ROOT/build/DeepSeekBalance.app"
 
-# Разрешено удалять только каталог сборки внутри проекта.
+# Only the build directory inside the package may be deleted.
 if [[ "$APP" != "$ROOT/build/DeepSeekBalance.app" ]]; then
-    echo "Неожиданный путь сборки: $APP" >&2
+    echo "Unexpected build path: $APP" >&2
     exit 1
 fi
 
@@ -37,5 +37,5 @@ cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 
 codesign --force --sign - "$APP" >/dev/null
 
-echo "Готово: $APP"
-echo "Запуск:  open \"$APP\""
+echo "Built: $APP"
+echo "Run:  open \"$APP\""

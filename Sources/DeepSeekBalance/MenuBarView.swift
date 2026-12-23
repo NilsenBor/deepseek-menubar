@@ -41,7 +41,7 @@ struct MenuBarView: View {
         .onAppear { state.refreshIfNeeded() }
     }
 
-    // MARK: - Шапка
+    // MARK: - Header
 
     private var header: some View {
         HStack(spacing: 8) {
@@ -61,7 +61,7 @@ struct MenuBarView: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .buttonStyle(.plain)
-                .help("Обновить баланс")
+                .help("Refresh balance")
                 .disabled(!state.hasAPIKey)
             }
         }
@@ -69,13 +69,13 @@ struct MenuBarView: View {
         .padding(.vertical, 10)
     }
 
-    // MARK: - Подключение
+    // MARK: - Setup
 
     private var setupSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Подключение")
+            Text("Connect")
                 .font(.headline)
-            Text("Вставьте API-ключ DeepSeek. Ключ хранится только в связке ключей macOS (Keychain) и не попадает в код или git.")
+            Text("Paste your DeepSeek API key. It is stored only in the macOS Keychain and never in code or git.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -84,7 +84,7 @@ struct MenuBarView: View {
                 .textFieldStyle(.roundedBorder)
 
             HStack {
-                Button("Сохранить") {
+                Button("Save") {
                     if state.saveAPIKey(draftKey) {
                         draftKey = ""
                     }
@@ -95,7 +95,7 @@ struct MenuBarView: View {
                 Spacer()
 
                 if let url = URL(string: "https://platform.deepseek.com/api_keys") {
-                    Link("Получить ключ", destination: url)
+                    Link("Get a key", destination: url)
                         .font(.caption)
                 }
             }
@@ -106,14 +106,14 @@ struct MenuBarView: View {
         }
     }
 
-    // MARK: - Баланс
+    // MARK: - Balance
 
     @ViewBuilder
     private var balanceSection: some View {
         if let info = state.primaryInfo {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Баланс")
+                    Text("Balance")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -125,14 +125,14 @@ struct MenuBarView: View {
                     .textSelection(.enabled)
 
                 if let usd = state.usdEquivalent(for: info) {
-                    Text("≈ \(Money.string(usd, currency: "USD")) по ручному курсу")
+                    Text("≈ \(Money.string(usd, currency: "USD")) at the manual rate")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
 
                 VStack(spacing: 4) {
-                    row("Пополнено", Money.string(info.toppedUp, currency: info.currency))
-                    row("Подарочные", Money.string(info.granted, currency: info.currency))
+                    row("Topped up", Money.string(info.toppedUp, currency: info.currency))
+                    row("Granted", Money.string(info.granted, currency: info.currency))
                 }
                 .padding(.top, 4)
 
@@ -143,7 +143,7 @@ struct MenuBarView: View {
                     Divider()
                     ForEach(others) { other in
                         row(
-                            "Баланс \(other.currency.uppercased())",
+                            "\(other.currency.uppercased()) balance",
                             Money.string(other.total, currency: other.currency)
                         )
                     }
@@ -153,11 +153,11 @@ struct MenuBarView: View {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Загружаем баланс…")
+                Text("Loading balance…")
                     .foregroundStyle(.secondary)
             }
         } else if state.errorMessage == nil {
-            Text("Данных пока нет.")
+            Text("No data yet.")
                 .foregroundStyle(.secondary)
         }
     }
@@ -165,7 +165,7 @@ struct MenuBarView: View {
     @ViewBuilder
     private var availabilityBadge: some View {
         if let available = state.balance?.isAvailable {
-            Text(available ? "API доступен" : "API недоступен")
+            Text(available ? "API available" : "API unavailable")
                 .font(.caption2.weight(.medium))
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
@@ -177,66 +177,66 @@ struct MenuBarView: View {
         }
     }
 
-    // MARK: - Расход
+    // MARK: - Spend
 
     private var spendSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Списания")
+            Text("Spend")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
             if let currency = state.primaryInfo?.currency {
-                row("Сегодня", Money.string(state.spend.today, currency: currency))
-                row("За всё время", Money.string(state.spend.total, currency: currency))
+                row("Today", Money.string(state.spend.today, currency: currency))
+                row("All time", Money.string(state.spend.total, currency: currency))
             }
 
-            Text("Считается по изменениям баланса при обновлениях. Пополнения и подарочные начисления не считаются расходом.")
+            Text("Estimated from balance changes on refresh. Top-ups and granted funds are not counted as spend.")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    // MARK: - Метаданные
+    // MARK: - Metadata
 
     @ViewBuilder
     private var metadataSection: some View {
         if let date = state.lastUpdated {
-            Text("Обновлено: \(date.formatted(date: .omitted, time: .shortened))")
+            Text("Updated: \(date.formatted(date: .omitted, time: .shortened))")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
     }
 
-    // MARK: - Настройки
+    // MARK: - Settings
 
     private var settingsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Настройки")
+            Text("Settings")
                 .font(.headline)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("API-ключ")
+                Text("API key")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
                 if state.hasAPIKey {
                     HStack {
-                        Label("Сохранён в Keychain", systemImage: "checkmark.seal.fill")
+                        Label("Saved in Keychain", systemImage: "checkmark.seal.fill")
                             .font(.caption)
                             .foregroundStyle(.green)
                         Spacer()
-                        Button("Удалить", role: .destructive) {
+                        Button("Remove", role: .destructive) {
                             state.removeAPIKey()
                         }
                         .font(.caption)
                     }
                 }
 
-                SecureField("Новый ключ (sk-...)", text: $draftKey)
+                SecureField("New key (sk-...)", text: $draftKey)
                     .textFieldStyle(.roundedBorder)
 
-                Button("Сохранить ключ") {
+                Button("Save key") {
                     if state.saveAPIKey(draftKey) {
                         draftKey = ""
                     }
@@ -247,7 +247,7 @@ struct MenuBarView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Курс юаня")
+                Text("CNY rate")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
@@ -259,7 +259,7 @@ struct MenuBarView: View {
                     Text("USD")
                 }
 
-                Text("Необязательно. Приложение не запрашивает курс из сети — значение задаётся вручную.")
+                Text("Optional. The app does not fetch the rate from the network; set it manually.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -268,20 +268,20 @@ struct MenuBarView: View {
             Divider()
 
             HStack {
-                Text("Автообновление")
+                Text("Auto-refresh")
                 Spacer()
                 Picker("", selection: $state.refreshSeconds) {
-                    Text("5 минут").tag(300)
-                    Text("10 минут").tag(600)
-                    Text("30 минут").tag(1800)
-                    Text("1 час").tag(3600)
+                    Text("5 minutes").tag(300)
+                    Text("10 minutes").tag(600)
+                    Text("30 minutes").tag(1800)
+                    Text("1 hour").tag(3600)
                 }
                 .labelsHidden()
                 .frame(width: 120)
             }
 
             Toggle(
-                "Запускать при входе",
+                "Launch at login",
                 isOn: Binding(
                     get: { state.launchAtLogin },
                     set: { state.setLaunchAtLogin($0) }
@@ -291,11 +291,11 @@ struct MenuBarView: View {
         }
     }
 
-    // MARK: - Футер
+    // MARK: - Footer
 
     private var footer: some View {
         HStack {
-            Button(showSettings ? "Скрыть настройки" : "Настройки") {
+            Button(showSettings ? "Hide settings" : "Settings") {
                 withAnimation(.easeInOut(duration: 0.15)) {
                     showSettings.toggle()
                 }
@@ -305,7 +305,7 @@ struct MenuBarView: View {
 
             Spacer()
 
-            Button("Выйти") {
+            Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }
             .buttonStyle(.plain)
@@ -315,7 +315,7 @@ struct MenuBarView: View {
         .padding(.vertical, 8)
     }
 
-    // MARK: - Вспомогательные элементы
+    // MARK: - Helpers
 
     private func row(_ title: String, _ value: String) -> some View {
         HStack {

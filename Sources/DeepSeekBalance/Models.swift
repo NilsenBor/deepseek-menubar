@@ -1,6 +1,6 @@
 import Foundation
 
-/// Ответ `GET https://api.deepseek.com/user/balance`.
+/// Response from `GET https://api.deepseek.com/user/balance`.
 struct BalanceResponse: Codable, Equatable {
     let isAvailable: Bool
     let balanceInfos: [BalanceInfo]
@@ -31,12 +31,12 @@ struct BalanceInfo: Codable, Identifiable, Equatable {
     }
 
     private static func decimal(_ raw: String) -> Decimal {
-        // DeepSeek всегда присылает сумму в формате "110.00" независимо от локали.
+        // DeepSeek always returns amounts as "110.00" regardless of locale.
         Decimal(string: raw, locale: Locale(identifier: "en_US_POSIX")) ?? 0
     }
 }
 
-/// Тело ошибки DeepSeek: `{"error": {"message": "...", "type": "..."}}`.
+/// DeepSeek error body: `{"error": {"message": "...", "type": "..."}}`.
 struct APIErrorEnvelope: Decodable {
     struct Detail: Decodable {
         let message: String
@@ -45,7 +45,7 @@ struct APIErrorEnvelope: Decodable {
     let error: Detail
 }
 
-/// Точка истории баланса, снятая при очередном обновлении.
+/// A balance history point captured on refresh.
 struct BalancePoint: Codable, Equatable {
     var date: Date
     var currency: String
@@ -61,11 +61,11 @@ struct SpendSummary: Equatable {
     static let zero = SpendSummary(today: 0, total: 0)
 }
 
-/// Считает расход по истории баланса.
+/// Estimates spend from balance history.
 ///
-/// API DeepSeek не отдаёт расход напрямую, поэтому мы сравниваем соседние снимки.
-/// Пополнения и новые подарочные средства восстанавливаются по разнице полей
-/// `topped_up_balance` / `granted_balance`, чтобы не принять их за отрицательный расход.
+/// The DeepSeek API does not expose spend directly, so consecutive snapshots are compared.
+/// Top-ups and new granted funds are reconstructed from changes in
+/// `topped_up_balance` / `granted_balance` so they are not miscounted as negative spend.
 enum SpendCalculator {
     static func summary(
         points: [BalancePoint],

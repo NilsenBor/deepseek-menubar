@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// API-ключ хранится только в Keychain macOS и никогда не пишется в файлы проекта.
+/// The API key is stored only in the macOS Keychain and never written to project files.
 enum KeychainStore {
     private static let service = "com.deepseekbalance.menubar"
     private static let account = "deepseek-api-key"

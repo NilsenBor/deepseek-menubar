@@ -1,129 +1,130 @@
-# DeepSeek Balance — виджет баланса DeepSeek в строке меню macOS
+# DeepSeek Balance — DeepSeek balance widget for the macOS menu bar
 
-Отдельное нативное приложение для строки меню macOS (рядом с часами и зарядом).
-Показывает текущий баланс DeepSeek в юанях, при желании — перевод в доллары,
-а также оценку списаний за сегодня и за всё время наблюдения.
+A standalone native app for the macOS menu bar (next to the clock and battery).
+It shows the current DeepSeek balance in yuan, an optional USD conversion in the
+popover, and an estimate of spend for today and for all tracked time.
 
-## Возможности
+## Features
 
-- Баланс прямо в строке меню: `¥110.00`.
-- Поповер с деталями: общий баланс, пополненные и подарочные средства,
-  доступность API, время последнего обновления.
-- Списания: «сегодня» и «за всё время» — по локальной истории баланса.
-- Автообновление раз в 5/10/30/60 минут и кнопка ручного обновления.
-- API-ключ хранится только в Keychain macOS, в коде и в git его нет.
-- Автозапуск при входе (через `SMAppService`).
-- Без сторонних зависимостей: только SwiftUI, Foundation, Security, ServiceManagement.
+- Balance right in the menu bar: `¥110.00`.
+- Popover with details: total balance, topped-up and granted funds,
+  API availability, and the last update time.
+- Spend: "today" and "all time" based on local balance history.
+- Auto-refresh every 5/10/30/60 minutes and a manual refresh button.
+- API key is stored only in the macOS Keychain; never in code or git.
+- Launch at login (via `SMAppService`).
+- No third-party dependencies: only SwiftUI, Foundation, Security, ServiceManagement.
 
-## Как это работает
+## How it works
 
-Приложение обращается к официальному эндпоинту:
+The app calls the official endpoint:
 
 ```
 GET https://api.deepseek.com/user/balance
-Authorization: Bearer <API-ключ>
+Authorization: Bearer <API key>
 ```
 
-Ответ содержит `total_balance`, `granted_balance`, `topped_up_balance` по валютам
-(обычно CNY). Отдельного API «расходы/лимиты» у DeepSeek нет, поэтому расход
-считается локально: при каждом обновлении сохраняется снимок баланса, а списание —
-это уменьшение баланса с поправкой на пополнения и новые подарочные средства.
-Пополнения не считаются расходом. История хранится только на этом Mac:
-`~/Library/Application Support/DeepSeekBalance/history.json` (до 90 дней).
+The response contains `total_balance`, `granted_balance`, `topped_up_balance`
+per currency (usually CNY). DeepSeek has no separate spend or limits API, so
+spend is estimated locally: each refresh stores a balance snapshot, and spend
+is a balance decrease adjusted for top-ups and new granted funds. Top-ups are
+not counted as spend. History is stored only on this Mac:
+`~/Library/Application Support/DeepSeekBalance/history.json` (up to 90 days).
 
-Курс CNY → USD не запрашивается из сети: он задаётся вручную в настройках.
-Если поле пустое, долларовый эквивалент не показывается. В строке меню всегда
-показывается только исходная валюта баланса.
+The CNY → USD rate is not fetched from the network; it is set manually in
+Settings. If the field is empty, no USD equivalent is shown. The menu bar always
+shows only the original balance currency.
 
-## Требования
+## Requirements
 
-- macOS 14 и новее.
-- Swift 6 (Xcode 16+ или Command Line Tools с подходящим SDK).
-- Для сборки не нужны сторонние пакеты.
+- macOS 14 or later.
+- Swift 6 (Xcode 16+ or Command Line Tools with a matching SDK).
+- No third-party packages are needed to build.
 
-## Сборка и запуск
+## Build and run
 
 ```bash
-./Scripts/build-app.sh          # соберёт build/DeepSeekBalance.app
+./Scripts/build-app.sh          # builds build/DeepSeekBalance.app
 open build/DeepSeekBalance.app
 ```
 
-Для автозапуска при входе и работы из «Программ» перетащите
-`build/DeepSeekBalance.app` в `/Applications`.
+For launch at login and running from Applications, drag
+`build/DeepSeekBalance.app` into `/Applications`.
 
-При первом запуске откройте виджет в строке меню, вставьте API-ключ
-(создать: https://platform.deepseek.com/api_keys) и нажмите «Сохранить».
-Ключ уйдёт только на `api.deepseek.com`.
+On first launch, open the widget in the menu bar, paste your API key
+(create one at https://platform.deepseek.com/api_keys) and click Save.
+The key is sent only to `api.deepseek.com`.
 
-## Настройки
+## Settings
 
-Кнопка «Настройки» внизу поповера:
+The Settings button at the bottom of the popover:
 
-- **API-ключ** — сохранён в Keychain; можно заменить или удалить.
-- **Курс юаня** — необязательный ручной курс `1 CNY = ? USD`.
-- **Автообновление** — 5, 10, 30 или 60 минут.
-- **Запускать при входе** — требует установки приложения в `/Applications`.
+- **API key** — stored in Keychain; it can be replaced or removed.
+- **CNY rate** — optional manual rate `1 CNY = ? USD`.
+- **Auto-refresh** — 5, 10, 30, or 60 minutes.
+- **Launch at login** — requires the app to be installed in `/Applications`.
 
-## Приватность и безопасность
+## Privacy and security
 
-- Ключ не хранится в исходниках, `UserDefaults`, истории или логах — только в
-  Keychain macOS (generic password, `AfterFirstUnlockThisDeviceOnly`).
-- Базовый URL DeepSeek зашит в коде, поэтому ключ нельзя перенаправить на
-  сторонний сервер через настройки.
-- История баланса не содержит ключей и лежит в Application Support с правами `0600`.
-- Никакой телеметрии; сетевые запросы — только к `api.deepseek.com`, плюс
-  переход по ссылке «Получить ключ» по нажатию.
-- `.gitignore` исключает артефакты сборки и файлы с секретами.
+- The key is not stored in source code, `UserDefaults`, history, or logs — only in
+  the macOS Keychain (generic password, `AfterFirstUnlockThisDeviceOnly`).
+- The DeepSeek base URL is hard-coded, so the key cannot be redirected to a
+  third-party server through settings.
+- Balance history contains no keys and lives in Application Support with `0600`
+  permissions.
+- No telemetry; network requests go only to `api.deepseek.com`, plus opening the
+  "Get a key" link on click.
+- `.gitignore` excludes build artifacts and files containing secrets.
 
-## Разработка и тесты
+## Development and tests
 
 ```bash
 swift build
 swift test
 ```
 
-Тесты покрывают расчёт списаний (уменьшение баланса, пополнения, подарочные
-средства, граница дня, разные валюты).
+Tests cover spend calculation (balance decrease, top-ups, granted funds, day
+boundary, different currencies).
 
-Иконка генерируется скриптом `python3 Scripts/make-icon.py` (нужны Pillow и
-`iconutil` из macOS).
+The icon is generated by `python3 Scripts/make-icon.py` (requires Pillow and
+macOS `iconutil`).
 
-### Возможные проблемы
+### Troubleshooting
 
-- **`this SDK is not supported by the compiler`** — Command Line Tools и SDK
-  разошлись по версиям. Установите Xcode и выполните
-  `sudo xcode-select -s /Applications/Xcode.app`, либо укажите совместимый SDK:
+- **`this SDK is not supported by the compiler`** — Command Line Tools and the
+  SDK versions are out of sync. Install Xcode and run
+  `sudo xcode-select -s /Applications/Xcode.app`, or point to a compatible SDK:
   ```bash
   SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk \
     SWIFTPM_FLAGS="--disable-sandbox --scratch-path .build" \
     ./Scripts/build-app.sh
   ```
-  `SWIFTPM_FLAGS` нужен только в ограниченных окружениях (например, внутри
-  песочницы), в обычном терминале его можно не задавать.
-- **Keychain запрашивает доступ после пересборки** — это нормально для
-  ad-hoc подписи: нажмите «Всегда разрешать», ключ останется в Keychain.
-- **Не включается автозапуск** — перенесите приложение в `/Applications`.
+  `SWIFTPM_FLAGS` is only needed in restricted environments (for example,
+  inside a sandbox); omit it in a normal terminal.
+- **Keychain asks for access after a rebuild** — this is normal for ad-hoc
+  signing: click "Always Allow"; the key stays in the Keychain.
+- **Launch at login does not turn on** — move the app to `/Applications`.
 
-## Структура проекта
+## Project structure
 
 ```
-Package.swift                     SwiftPM-пакет
-Resources/Info.plist              LSUIElement, идентификатор, версия
-Resources/AppIcon.icns            иконка приложения
-Resources/icon-1024.png           исходник иконки
-Scripts/build-app.sh              сборка .app-бандла и ad-hoc подпись
-Scripts/make-icon.py              генерация иконки
+Package.swift                     SwiftPM package
+Resources/Info.plist              LSUIElement, identifier, version
+Resources/AppIcon.icns            app icon
+Resources/icon-1024.png           icon source
+Scripts/build-app.sh              builds the .app bundle and signs it ad-hoc
+Scripts/make-icon.py              generates the icon
 Sources/DeepSeekBalance/
   DeepSeekBalanceApp.swift        @main, MenuBarExtra
-  MenuBarView.swift               поповер: баланс, списания, настройки
-  AppState.swift                  состояние, обновление, таймер, автозапуск
-  DeepSeekClient.swift            запрос /user/balance и обработка ошибок
-  KeychainStore.swift             Keychain macOS
-  BalanceHistory.swift            локальная история снимков баланса
-  Models.swift                    модели ответа, расчёт списаний, формат денег
-Tests/DeepSeekBalanceTests/       тесты SpendCalculator
+  MenuBarView.swift               popover: balance, spend, settings
+  AppState.swift                  state, refresh, timer, launch at login
+  DeepSeekClient.swift            /user/balance request and error handling
+  KeychainStore.swift             macOS Keychain
+  BalanceHistory.swift            local balance snapshot history
+  Models.swift                    response models, spend calculation, money formatting
+Tests/DeepSeekBalanceTests/       SpendCalculator tests
 ```
 
-## Лицензия
+## License
 
-MIT — см. [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Генерирует Resources/AppIcon.icns и Resources/icon-1024.png.
+"""Builds Resources/AppIcon.icns and Resources/icon-1024.png.
 
-Запуск: python3 Scripts/make-icon.py
-Нужны Pillow и macOS-утилита iconutil.
+Usage: python3 Scripts/make-icon.py
+Requires Pillow and the macOS iconutil tool.
 """
 
 from __future__ import annotations
@@ -48,14 +48,14 @@ def draw_yen(draw, fill, offset_y=0):
 
 
 def make_icon():
-    # Фон: вертикальный градиент.
+    # Background: vertical gradient.
     background = Image.new("RGBA", (SIZE, SIZE))
     draw = ImageDraw.Draw(background)
     for y in range(SIZE):
         color = lerp(TOP_COLOR, BOTTOM_COLOR, y / (SIZE - 1))
         draw.line([(0, y), (SIZE, y)], fill=color + (255,))
 
-    # Мягкий блик сверху слева.
+    # Soft highlight in the upper-left.
     highlight = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     ImageDraw.Draw(highlight).ellipse(
         [-180, -260, 760, 640], fill=(255, 255, 255, 60)
@@ -63,7 +63,7 @@ def make_icon():
     highlight = highlight.filter(ImageFilter.GaussianBlur(150))
     background = Image.alpha_composite(background, highlight)
 
-    # Затемнение снизу для объёма.
+    # Slight darkening at the bottom for depth.
     shade = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     ImageDraw.Draw(shade).ellipse([-100, 760, 1124, 1400], fill=(0, 0, 0, 55))
     shade = shade.filter(ImageFilter.GaussianBlur(140))
@@ -77,7 +77,7 @@ def make_icon():
 
     icon = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
 
-    # Тень под иконкой.
+    # Shadow under the icon.
     shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     ImageDraw.Draw(shadow).rounded_rectangle(
         [100, 132, SIZE - 100, SIZE - 92], radius=185, fill=(0, 0, 0, 85)
@@ -86,7 +86,7 @@ def make_icon():
     icon = Image.alpha_composite(icon, shadow)
     icon = Image.alpha_composite(icon, background)
 
-    # Тонкая рамка и внутреннее кольцо.
+    # Thin border and inner ring.
     frame = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     frame_draw = ImageDraw.Draw(frame)
     frame_draw.rounded_rectangle(
@@ -101,7 +101,7 @@ def make_icon():
         width=10,
     )
 
-    # Тень символа.
+    # Symbol shadow.
     symbol_shadow = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
     draw_yen(ImageDraw.Draw(symbol_shadow), (0, 0, 0, 95), offset_y=14)
     symbol_shadow = symbol_shadow.filter(ImageFilter.GaussianBlur(14))
@@ -154,7 +154,7 @@ def main():
     icon = make_icon()
     icon.save(RESOURCES / "icon-1024.png")
     build_icns(icon)
-    print(f"Готово: {RESOURCES / 'AppIcon.icns'}")
+    print(f"Built: {RESOURCES / 'AppIcon.icns'}")
 
 
 if __name__ == "__main__":

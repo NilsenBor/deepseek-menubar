@@ -1,7 +1,7 @@
 import Foundation
 
-/// Минимальный клиент DeepSeek. Базовый адрес зашит, чтобы ключ нельзя было
-/// случайно отправить на сторонний сервер.
+/// Minimal DeepSeek client. The base URL is fixed so the key cannot be
+/// accidentally sent to a third-party server.
 struct DeepSeekClient {
     enum APIError: LocalizedError {
         case badResponse
@@ -13,18 +13,18 @@ struct DeepSeekClient {
         var errorDescription: String? {
             switch self {
             case .badResponse:
-                return "Некорректный ответ сервера."
+                return "Invalid server response."
             case .unauthorized:
-                return "API-ключ недействителен или отозван."
+                return "The API key is invalid or revoked."
             case .rateLimited:
-                return "Слишком много запросов к DeepSeek. Попробуйте позже."
+                return "Too many requests to DeepSeek. Try again later."
             case .server(let code, let message):
                 if let message, !message.isEmpty {
-                    return "Ошибка DeepSeek (\(code)): \(message)"
+                    return "DeepSeek error (\(code)): \(message)"
                 }
-                return "Ошибка сервера DeepSeek (\(code))."
+                return "DeepSeek server error (\(code))."
             case .decoding:
-                return "Не удалось разобрать ответ DeepSeek."
+                return "Could not parse the DeepSeek response."
             }
         }
     }

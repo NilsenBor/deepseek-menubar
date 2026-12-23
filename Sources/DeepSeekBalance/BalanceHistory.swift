@@ -1,7 +1,7 @@
 import Foundation
 
-/// Локальная история баланса: `~/Library/Application Support/DeepSeekBalance/history.json`.
-/// Нужна только для оценки расхода, ключей здесь нет.
+/// Local balance history: `~/Library/Application Support/DeepSeekBalance/history.json`.
+/// Used only for spend estimation; no keys are stored here.
 @MainActor
 final class BalanceHistory {
     private(set) var points: [BalancePoint] = []
@@ -57,7 +57,7 @@ final class BalanceHistory {
         }
     }
 
-    /// Очищает историю, чтобы при смене ключа/аккаунта не смешивать расходы.
+    /// Clears the history so spend from different keys/accounts is not mixed.
     func clear() {
         points = []
         try? FileManager.default.removeItem(at: fileURL)

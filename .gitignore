@@ -1,4 +1,4 @@
-# Сборка SwiftPM
+# SwiftPM build artifacts
 .build/
 build/
 .swiftpm/
@@ -11,7 +11,7 @@ xcuserdata/
 .AppleDouble
 .LSOverride
 
-# На случай локальных секретов — ключи в проекте хранить нельзя
+# Guard against committing local secrets
 .env
 .env.*
 Secrets.swift

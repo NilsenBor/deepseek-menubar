@@ -48,7 +48,7 @@ final class AppState: ObservableObject {
         }
     }
 
-    // MARK: - Производные значения
+    // MARK: - Derived values
 
     var primaryInfo: BalanceInfo? {
         guard let infos = balance?.balanceInfos, !infos.isEmpty else { return nil }
@@ -72,7 +72,7 @@ final class AppState: ObservableObject {
         return value
     }
 
-    /// Перевод в USD по ручному курсу. Для USD-баланса перевод не нужен.
+    /// USD equivalent using the manual rate. A USD balance needs no conversion.
     func usdEquivalent(for info: BalanceInfo) -> Decimal? {
         guard info.currency.uppercased() == "CNY", let rate = parsedRate else {
             return nil
@@ -89,7 +89,7 @@ final class AppState: ObservableObject {
         return Money.string(primary.total, currency: primary.currency)
     }
 
-    // MARK: - Загрузка
+    // MARK: - Loading
 
     func refreshIfNeeded() {
         guard hasAPIKey, !isLoading else { return }
@@ -165,20 +165,20 @@ final class AppState: ObservableObject {
         }
     }
 
-    // MARK: - Ключ
+    // MARK: - API key
 
     @discardableResult
     func saveAPIKey(_ raw: String) -> Bool {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else {
-            errorMessage = "Введите API-ключ."
+            errorMessage = "Enter an API key."
             return false
         }
 
         do {
             let existingKey = KeychainStore.load()
             if existingKey != key {
-                // Новый ключ может относиться к другому аккаунту — начинаем историю заново.
+                // A new key may belong to another account, so start a fresh history.
                 history.clear()
                 spend = .zero
             }
@@ -189,7 +189,7 @@ final class AppState: ObservableObject {
             scheduleAutoRefresh()
             return true
         } catch {
-            errorMessage = "Не удалось сохранить ключ в Keychain: \(error.localizedDescription)"
+            errorMessage = "Could not save the key to Keychain: \(error.localizedDescription)"
             return false
         }
     }
@@ -206,7 +206,7 @@ final class AppState: ObservableObject {
         refreshTask = nil
     }
 
-    // MARK: - Автозапуск
+    // MARK: - Launch at login
 
     func setLaunchAtLogin(_ enabled: Bool) {
         errorMessage = nil
@@ -217,32 +217,32 @@ final class AppState: ObservableObject {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            errorMessage = "Не удалось изменить автозапуск: \(error.localizedDescription)"
+            errorMessage = "Could not change launch at login: \(error.localizedDescription)"
         }
 
         let status = SMAppService.mainApp.status
         launchAtLogin = status == .enabled
         if enabled, status == .requiresApproval {
-            errorMessage = "Разрешите автозапуск в «Системные настройки → Основные → Элементы входа»."
+            errorMessage = "Allow launch at login in System Settings → General → Login Items."
         }
     }
 
-    // MARK: - Ошибки
+    // MARK: - Errors
 
     private static func message(for error: Error) -> String {
         if let apiError = error as? DeepSeekClient.APIError {
-            return apiError.errorDescription ?? "Ошибка запроса."
+            return apiError.errorDescription ?? "Request failed."
         }
         if let urlError = error as? URLError {
             switch urlError.code {
             case .notConnectedToInternet, .networkConnectionLost:
-                return "Нет подключения к интернету."
+                return "No internet connection."
             case .timedOut:
-                return "Сервер DeepSeek не ответил вовремя."
+                return "The DeepSeek server did not respond in time."
             case .cannotFindHost, .dnsLookupFailed:
-                return "Не удалось найти api.deepseek.com."
+                return "Could not resolve api.deepseek.com."
             default:
-                return "Сетевая ошибка: \(urlError.localizedDescription)"
+                return "Network error: \(urlError.localizedDescription)"
             }
         }
         return error.localizedDescription

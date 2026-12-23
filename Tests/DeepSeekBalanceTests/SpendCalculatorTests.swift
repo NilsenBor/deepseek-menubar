@@ -30,7 +30,7 @@ struct SpendCalculatorTests {
         )
     }
 
-    @Test("Без точек истории расход нулевой")
+    @Test("No history points means zero spend")
     func noPointsIsZero() {
         let summary = SpendCalculator.summary(
             points: [],
@@ -41,7 +41,7 @@ struct SpendCalculatorTests {
         #expect(summary == .zero)
     }
 
-    @Test("Одна точка истории даёт нулевой расход")
+    @Test("A single history point means zero spend")
     func singlePointIsZero() {
         let summary = SpendCalculator.summary(
             points: [point(1, total: 100)],
@@ -52,7 +52,7 @@ struct SpendCalculatorTests {
         #expect(summary == .zero)
     }
 
-    @Test("Обычное уменьшение баланса считается расходом")
+    @Test("A regular balance drop counts as spend")
     func simpleDrop() {
         let summary = SpendCalculator.summary(
             points: [point(1, total: 100), point(1, total: 90, hour: 18)],
@@ -63,9 +63,9 @@ struct SpendCalculatorTests {
         #expect(summary == SpendSummary(today: 10, total: 10))
     }
 
-    @Test("Пополнение не считается расходом")
+    @Test("A top-up is not counted as spend")
     func topUpIsNotSpend() {
-        // +50 к пополнению, но баланс вырос только до 140 => 10 всё-таки потрачено.
+        // +50 topped up, but the balance only rose to 140, so 10 was still spent.
         let summary = SpendCalculator.summary(
             points: [
                 point(1, total: 100, toppedUp: 100),
@@ -79,7 +79,7 @@ struct SpendCalculatorTests {
         #expect(summary == SpendSummary(today: 30, total: 30))
     }
 
-    @Test("Подарочные средства не считаются расходом")
+    @Test("Granted funds are not counted as spend")
     func grantInflowIsNotSpend() {
         let summary = SpendCalculator.summary(
             points: [
@@ -94,7 +94,7 @@ struct SpendCalculatorTests {
         #expect(summary == SpendSummary(today: 5, total: 5))
     }
 
-    @Test("Рост баланса не даёт отрицательный расход")
+    @Test("A balance increase does not produce negative spend")
     func balanceIncreaseIsNotNegativeSpend() {
         let summary = SpendCalculator.summary(
             points: [point(1, total: 100), point(1, total: 150, hour: 18)],
@@ -105,7 +105,7 @@ struct SpendCalculatorTests {
         #expect(summary == .zero)
     }
 
-    @Test("Счётчик «сегодня» сбрасывается на границе дня")
+    @Test("The \"today\" counter resets at the day boundary")
     func todayResetsAtDayBoundary() {
         let summary = SpendCalculator.summary(
             points: [
@@ -118,11 +118,11 @@ struct SpendCalculatorTests {
             now: date(2, 20),
             calendar: calendar
         )
-        // 1-го потрачено 10, за ночь — 1, 2-го — 9.
+        // 10 spent on day 1, 1 overnight, 9 on day 2.
         #expect(summary == SpendSummary(today: 9, total: 20))
     }
 
-    @Test("Другая валюта не влияет на расчёт")
+    @Test("Another currency does not affect the calculation")
     func otherCurrenciesAreIgnored() {
         let points = [
             point(1, total: 100),
