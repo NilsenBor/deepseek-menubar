@@ -6,36 +6,37 @@ struct MenuBarView: View {
 
     @State private var draftKey = ""
     @State private var showSettings = false
+    @FocusState private var keyFieldFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             header
             Divider()
 
-            VStack(alignment: .leading, spacing: 14) {
-                if !state.hasAPIKey {
-                    setupSection
-                } else {
-                    balanceSection
-                    spendSection
-                    if let message = state.errorMessage {
-                        errorView(message)
-                    }
-                    metadataSection
-                }
-
-                if showSettings {
-                    Divider()
-                    settingsSection
-                }
+            if !state.hasAPIKey {
+                setupSection
+                    .padding(14)
+            } else {
+                balanceSection
+                    .padding(14)
             }
-            .padding(14)
+
+            if showSettings, state.hasAPIKey {
+                Divider()
+                settingsSection
+                    .padding(14)
+            }
 
             Divider()
             footer
         }
         .frame(width: 360)
         .onAppear { state.refreshIfNeeded() }
+        .task {
+            guard !state.hasAPIKey else { return }
+            try? await Task.sleep(for: .milliseconds(150))
+            keyFieldFocused = true
+        }
     }
 
     // MARK: - Header
@@ -48,6 +49,7 @@ struct MenuBarView: View {
             Text("DeepSeek Balance")
                 .font(.headline)
             Spacer()
+
             if state.isLoading {
                 ProgressView()
                     .controlSize(.small)
@@ -79,6 +81,7 @@ struct MenuBarView: View {
 
             SecureField("sk-...", text: $draftKey)
                 .textFieldStyle(.roundedBorder)
+                .focused($keyFieldFocused)
 
             HStack {
                 Button("Save") {
@@ -108,99 +111,34 @@ struct MenuBarView: View {
     @ViewBuilder
     private var balanceSection: some View {
         if let info = state.primaryInfo {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Balance")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    availabilityBadge
-                }
-
+            VStack(alignment: .leading, spacing: 4) {
                 Text(Money.string(info.total, currency: info.currency))
-                    .font(.system(size: 30, weight: .semibold, design: .rounded))
+                    .font(.system(size: 34, weight: .semibold, design: .rounded))
                     .textSelection(.enabled)
 
                 if let usd = state.usdEquivalent(for: info) {
-                    Text("≈ \(Money.string(usd, currency: "USD")) at the manual rate")
-                        .font(.callout)
+                    Text("≈ \(Money.string(usd, currency: "USD"))")
+                        .font(.title3.weight(.medium))
                         .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
                 }
 
-                VStack(spacing: 4) {
-                    row("Topped up", Money.string(info.toppedUp, currency: info.currency))
-                    row("Granted", Money.string(info.granted, currency: info.currency))
-                }
-                .padding(.top, 4)
-
-                let others = (state.balance?.balanceInfos ?? []).filter {
-                    $0.currency != info.currency
-                }
-                if !others.isEmpty {
-                    Divider()
-                    ForEach(others) { other in
-                        row(
-                            "\(other.currency.uppercased()) balance",
-                            Money.string(other.total, currency: other.currency)
-                        )
-                    }
+                if let message = state.errorMessage {
+                    errorView(message)
+                        .padding(.top, 8)
                 }
             }
         } else if state.isLoading {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Loading balance…")
+                Text("Loading…")
                     .foregroundStyle(.secondary)
             }
-        } else if state.errorMessage == nil {
+        } else if let message = state.errorMessage {
+            errorView(message)
+        } else {
             Text("No data yet.")
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder
-    private var availabilityBadge: some View {
-        if let available = state.balance?.isAvailable {
-            Text(available ? "API available" : "API unavailable")
-                .font(.caption2.weight(.medium))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(
-                    (available ? Color.green : Color.orange).opacity(0.15),
-                    in: Capsule()
-                )
-                .foregroundStyle(available ? Color.green : Color.orange)
-        }
-    }
-
-    // MARK: - Spend
-
-    private var spendSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Spend")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            if let currency = state.primaryInfo?.currency {
-                row("Today", Money.string(state.spend.today, currency: currency))
-                row("All time", Money.string(state.spend.total, currency: currency))
-            }
-
-            Text("Estimated from balance changes on refresh. Top-ups and granted funds are not counted as spend.")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    // MARK: - Metadata
-
-    @ViewBuilder
-    private var metadataSection: some View {
-        if let date = state.lastUpdated {
-            Text("Updated: \(date.formatted(date: .omitted, time: .shortened))")
-                .font(.caption)
                 .foregroundStyle(.secondary)
         }
     }
@@ -217,23 +155,21 @@ struct MenuBarView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
-                if state.hasAPIKey {
-                    HStack {
-                        Label("Saved in Keychain", systemImage: "checkmark.seal.fill")
-                            .font(.caption)
-                            .foregroundStyle(.green)
-                        Spacer()
-                        Button("Remove", role: .destructive) {
-                            state.removeAPIKey()
-                        }
+                HStack {
+                    Label("Saved in Keychain", systemImage: "checkmark.seal.fill")
                         .font(.caption)
+                        .foregroundStyle(.green)
+                    Spacer()
+                    Button("Remove", role: .destructive) {
+                        state.removeAPIKey()
                     }
+                    .font(.caption)
                 }
 
-                SecureField("New key (sk-...)", text: $draftKey)
+                SecureField("Replace key (sk-...)", text: $draftKey)
                     .textFieldStyle(.roundedBorder)
 
-                Button("Save key") {
+                Button("Replace key") {
                     if state.saveAPIKey(draftKey) {
                         draftKey = ""
                     }
@@ -248,6 +184,8 @@ struct MenuBarView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
 
+                Toggle("Update rate automatically", isOn: $state.autoExchangeRate)
+
                 HStack(spacing: 6) {
                     Text("1 CNY =")
                     TextField("0.14", text: $state.manualRate)
@@ -256,10 +194,23 @@ struct MenuBarView: View {
                     Text("USD")
                 }
 
-                Text("Optional. The app does not fetch the rate from the network; set it manually.")
+                Text("Manual fallback rate. Automatic updates use open.er-api.com in a separate request without an API key.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+
+                if state.autoExchangeRate {
+                    if let error = state.exchangeRateError {
+                        Text("Auto rate update failed: \(error)")
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if let updated = state.exchangeRateUpdatedAt {
+                        Text("Rate updated: \(updated.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
 
             Divider()
@@ -292,13 +243,15 @@ struct MenuBarView: View {
 
     private var footer: some View {
         HStack {
-            Button(showSettings ? "Hide settings" : "Settings") {
-                withAnimation(.easeInOut(duration: 0.15)) {
-                    showSettings.toggle()
+            if state.hasAPIKey {
+                Button(showSettings ? "Hide settings" : "Settings") {
+                    withAnimation(.easeInOut(duration: 0.15)) {
+                        showSettings.toggle()
+                    }
                 }
+                .buttonStyle(.plain)
+                .font(.caption)
             }
-            .buttonStyle(.plain)
-            .font(.caption)
 
             Spacer()
 
@@ -313,17 +266,6 @@ struct MenuBarView: View {
     }
 
     // MARK: - Helpers
-
-    private func row(_ title: String, _ value: String) -> some View {
-        HStack {
-            Text(title)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(value)
-                .font(.callout.monospacedDigit())
-        }
-    }
 
     private func errorView(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 6) {

@@ -36,6 +36,12 @@ struct BalanceInfo: Codable, Identifiable, Equatable {
     }
 }
 
+struct APIKeyEntry: Codable, Identifiable, Equatable {
+    let id: UUID
+    var label: String
+    var apiKey: String
+}
+
 /// DeepSeek error body: `{"error": {"message": "...", "type": "..."}}`.
 struct APIErrorEnvelope: Decodable {
     struct Detail: Decodable {
@@ -43,61 +49,6 @@ struct APIErrorEnvelope: Decodable {
     }
 
     let error: Detail
-}
-
-/// A balance history point captured on refresh.
-struct BalancePoint: Codable, Equatable {
-    var date: Date
-    var currency: String
-    var total: Decimal
-    var toppedUp: Decimal
-    var granted: Decimal
-}
-
-struct SpendSummary: Equatable {
-    var today: Decimal
-    var total: Decimal
-
-    static let zero = SpendSummary(today: 0, total: 0)
-}
-
-/// Estimates spend from balance history.
-///
-/// The DeepSeek API does not expose spend directly, so consecutive snapshots are compared.
-/// Top-ups and new granted funds are reconstructed from changes in
-/// `topped_up_balance` / `granted_balance` so they are not miscounted as negative spend.
-enum SpendCalculator {
-    static func summary(
-        points: [BalancePoint],
-        currency: String,
-        now: Date,
-        calendar: Calendar
-    ) -> SpendSummary {
-        let series = points
-            .filter { $0.currency.caseInsensitiveCompare(currency) == .orderedSame }
-            .sorted { $0.date < $1.date }
-
-        guard series.count > 1 else { return .zero }
-
-        var summary = SpendSummary.zero
-        for index in 1..<series.count {
-            let previous = series[index - 1]
-            let current = series[index]
-
-            let topUpInflow = max(0, current.toppedUp - previous.toppedUp)
-            let grantInflow = max(0, current.granted - previous.granted)
-            let spend = previous.total + topUpInflow + grantInflow - current.total
-
-            guard spend > 0 else { continue }
-
-            summary.total += spend
-            if calendar.isDate(previous.date, inSameDayAs: now),
-               calendar.isDate(current.date, inSameDayAs: now) {
-                summary.today += spend
-            }
-        }
-        return summary
-    }
 }
 
 enum Money {
