@@ -12,13 +12,13 @@ struct ExchangeRateResponse: Decodable {
     }
 }
 
-enum ExchangeRateError: LocalizedError {
+public enum ExchangeRateError: LocalizedError, Equatable {
     case badResponse
     case unsuccessful(String)
     case missingRate
     case decoding
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .badResponse:
             return "Invalid exchange rate response."
@@ -33,10 +33,15 @@ enum ExchangeRateError: LocalizedError {
 }
 
 /// Fetches the CNY → USD rate in a separate request. No API key is needed.
-struct ExchangeRateClient {
+public struct ExchangeRateClient {
     private let endpoint = URL(string: "https://open.er-api.com/v6/latest/CNY")!
+    private let session: URLSession
 
-    func fetchUSDPerCNY() async throws -> (rate: Decimal, updatedAt: Date?) {
+    public init(session: URLSession = .shared) {
+        self.session = session
+    }
+
+    public func fetchUSDPerCNY() async throws -> (rate: Decimal, updatedAt: Date?) {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "GET"
         request.cachePolicy = .reloadIgnoringLocalCacheData
@@ -44,7 +49,7 @@ struct ExchangeRateClient {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("DeepSeekBalance/1.0 (macOS)", forHTTPHeaderField: "User-Agent")
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw ExchangeRateError.badResponse
         }

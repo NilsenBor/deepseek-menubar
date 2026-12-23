@@ -1,9 +1,9 @@
 import Foundation
 
 /// Response from `GET https://api.deepseek.com/user/balance`.
-struct BalanceResponse: Codable, Equatable {
-    let isAvailable: Bool
-    let balanceInfos: [BalanceInfo]
+public struct BalanceResponse: Codable, Equatable {
+    public let isAvailable: Bool
+    public let balanceInfos: [BalanceInfo]
 
     enum CodingKeys: String, CodingKey {
         case isAvailable = "is_available"
@@ -11,17 +11,17 @@ struct BalanceResponse: Codable, Equatable {
     }
 }
 
-struct BalanceInfo: Codable, Identifiable, Equatable {
-    let currency: String
-    let totalBalance: String
-    let grantedBalance: String
-    let toppedUpBalance: String
+public struct BalanceInfo: Codable, Identifiable, Equatable {
+    public let currency: String
+    public let totalBalance: String
+    public let grantedBalance: String
+    public let toppedUpBalance: String
 
-    var id: String { currency }
+    public var id: String { currency }
 
-    var total: Decimal { Self.decimal(totalBalance) }
-    var granted: Decimal { Self.decimal(grantedBalance) }
-    var toppedUp: Decimal { Self.decimal(toppedUpBalance) }
+    public var total: Decimal { Self.decimal(totalBalance) }
+    public var granted: Decimal { Self.decimal(grantedBalance) }
+    public var toppedUp: Decimal { Self.decimal(toppedUpBalance) }
 
     enum CodingKeys: String, CodingKey {
         case currency
@@ -36,12 +36,6 @@ struct BalanceInfo: Codable, Identifiable, Equatable {
     }
 }
 
-struct APIKeyEntry: Codable, Identifiable, Equatable {
-    let id: UUID
-    var label: String
-    var apiKey: String
-}
-
 /// DeepSeek error body: `{"error": {"message": "...", "type": "..."}}`.
 struct APIErrorEnvelope: Decodable {
     struct Detail: Decodable {
@@ -51,8 +45,8 @@ struct APIErrorEnvelope: Decodable {
     let error: Detail
 }
 
-enum Money {
-    static func symbol(for currency: String) -> String {
+public enum Money {
+    public static func symbol(for currency: String) -> String {
         switch currency.uppercased() {
         case "CNY": return "¥"
         case "USD": return "$"
@@ -60,7 +54,7 @@ enum Money {
         }
     }
 
-    static func string(_ value: Decimal, currency: String) -> String {
+    public static func string(_ value: Decimal, currency: String) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.locale = Locale(identifier: "en_US_POSIX")

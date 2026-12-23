@@ -2,15 +2,15 @@ import Foundation
 
 /// Minimal DeepSeek client. The base URL is fixed so the key cannot be
 /// accidentally sent to a third-party server.
-struct DeepSeekClient {
-    enum APIError: LocalizedError {
+public struct DeepSeekClient {
+    public enum APIError: LocalizedError, Equatable {
         case badResponse
         case unauthorized
         case rateLimited
         case server(Int, String?)
         case decoding
 
-        var errorDescription: String? {
+        public var errorDescription: String? {
             switch self {
             case .badResponse:
                 return "Invalid server response."
@@ -30,8 +30,13 @@ struct DeepSeekClient {
     }
 
     private let endpoint = URL(string: "https://api.deepseek.com/user/balance")!
+    private let session: URLSession
 
-    func fetchBalance(apiKey: String) async throws -> BalanceResponse {
+    public init(session: URLSession = .shared) {
+        self.session = session
+    }
+
+    public func fetchBalance(apiKey: String) async throws -> BalanceResponse {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "GET"
         request.timeoutInterval = 20
@@ -39,7 +44,7 @@ struct DeepSeekClient {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("DeepSeekBalance/1.0 (macOS)", forHTTPHeaderField: "User-Agent")
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw APIError.badResponse
         }

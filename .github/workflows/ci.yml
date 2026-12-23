@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-15-intel
+    steps:
+      # actions/checkout@v4 fails on SHA-256 repositories because the action
+      # initializes a SHA-1 repository. A plain git clone supports SHA-256.
+      - name: Checkout
+        run: |
+          git clone --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" .
+          git fetch --depth 1 origin "${GITHUB_REF}"
+          git checkout --detach FETCH_HEAD
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Build and test
+        run: swift test

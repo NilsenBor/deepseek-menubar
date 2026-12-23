@@ -1,4 +1,5 @@
 import AppKit
+import DeepSeekBalanceCore
 import SwiftUI
 
 struct MenuBarView: View {

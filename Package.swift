@@ -10,9 +10,19 @@ let package = Package(
         .executable(name: "DeepSeekBalance", targets: ["DeepSeekBalance"])
     ],
     targets: [
+        .target(
+            name: "DeepSeekBalanceCore",
+            path: "Sources/DeepSeekBalanceCore"
+        ),
         .executableTarget(
             name: "DeepSeekBalance",
+            dependencies: ["DeepSeekBalanceCore"],
             path: "Sources/DeepSeekBalance"
+        ),
+        .testTarget(
+            name: "DeepSeekBalanceTests",
+            dependencies: ["DeepSeekBalanceCore"],
+            path: "Tests/DeepSeekBalanceTests"
         )
     ],
     swiftLanguageModes: [.v5]

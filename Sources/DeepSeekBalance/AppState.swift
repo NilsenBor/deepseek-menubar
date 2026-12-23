@@ -1,4 +1,5 @@
 import Foundation
+import DeepSeekBalanceCore
 import ServiceManagement
 import SwiftUI
 
@@ -58,14 +59,9 @@ final class AppState: ObservableObject {
         autoExchangeRate = defaults.object(forKey: Keys.autoExchangeRate) as? Bool ?? true
         launchAtLogin = SMAppService.mainApp.status == .enabled
 
-        // The app now keeps one key. Older versions could store several; keep the first one.
-        let entries = KeychainStore.loadEntries()
-        if let first = entries.first {
-            apiKey = first.apiKey
+        if let key = KeychainStore.loadKey() {
+            apiKey = key
             hasAPIKey = true
-            if entries.count > 1 {
-                try? KeychainStore.saveEntries([first])
-            }
         }
 
         if let cached = defaults.string(forKey: Keys.cachedRate),
@@ -222,9 +218,8 @@ final class AppState: ObservableObject {
             return false
         }
 
-        let entry = APIKeyEntry(id: UUID(), label: "DeepSeek", apiKey: key)
         do {
-            try KeychainStore.saveEntries([entry])
+            try KeychainStore.saveKey(key)
             apiKey = key
             hasAPIKey = true
             balance = nil
@@ -246,7 +241,7 @@ final class AppState: ObservableObject {
     }
 
     func removeAPIKey() {
-        try? KeychainStore.saveEntries([])
+        KeychainStore.deleteKey()
         apiKey = nil
         hasAPIKey = false
         balance = nil

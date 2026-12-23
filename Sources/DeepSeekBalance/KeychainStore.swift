@@ -1,34 +1,43 @@
 import Foundation
 import Security
 
-/// API keys are stored only in the macOS Keychain and never written to project files.
+/// The single API key is stored in the macOS Keychain.
 enum KeychainStore {
     private static let service = "com.deepseekbalance.menubar"
-    private static let legacyAccount = "deepseek-api-key"
-    private static let entriesAccount = "api-keys"
+    private static let keyAccount = "deepseek-api-key"
+    private static let legacyEntriesAccount = "api-keys"
 
-    static func loadEntries() -> [APIKeyEntry] {
-        if let data = read(account: entriesAccount),
-           let entries = try? JSONDecoder().decode([APIKeyEntry].self, from: data) {
-            return entries
-        }
-
-        // Migrate the single-key format used by earlier versions.
-        if let data = read(account: legacyAccount),
-           let legacy = String(data: data, encoding: .utf8),
-           !legacy.isEmpty {
-            let entry = APIKeyEntry(id: UUID(), label: "Key 1", apiKey: legacy)
-            try? saveEntries([entry])
-            return [entry]
-        }
-
-        return []
+    private struct LegacyKeyEntry: Decodable {
+        let apiKey: String
     }
 
-    static func saveEntries(_ entries: [APIKeyEntry]) throws {
-        let data = try JSONEncoder().encode(entries)
-        try write(data, account: entriesAccount)
-        delete(account: legacyAccount)
+    static func loadKey() -> String? {
+        if let data = read(account: keyAccount),
+           let key = String(data: data, encoding: .utf8),
+           !key.isEmpty {
+            return key
+        }
+
+        // Migrate the multi-key array used by older versions; keep the first key.
+        if let data = read(account: legacyEntriesAccount),
+           let entries = try? JSONDecoder().decode([LegacyKeyEntry].self, from: data),
+           let key = entries.first?.apiKey,
+           !key.isEmpty {
+            try? saveKey(key)
+            return key
+        }
+
+        return nil
+    }
+
+    static func saveKey(_ key: String) throws {
+        try write(Data(key.utf8), account: keyAccount)
+        delete(account: legacyEntriesAccount)
+    }
+
+    static func deleteKey() {
+        delete(account: keyAccount)
+        delete(account: legacyEntriesAccount)
     }
 
     private static func read(account: String) -> Data? {
