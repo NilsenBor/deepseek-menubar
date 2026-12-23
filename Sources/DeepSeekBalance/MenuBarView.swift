@@ -6,45 +6,30 @@ struct MenuBarView: View {
 
     @State private var draftKey = ""
     @State private var showSettings = false
-    @State private var contentHeight: CGFloat = 320
 
     var body: some View {
         VStack(spacing: 0) {
             header
             Divider()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if !state.hasAPIKey {
-                        setupSection
-                    } else {
-                        balanceSection
-                        spendSection
-                        if let message = state.errorMessage {
-                            errorView(message)
-                        }
-                        metadataSection
+            VStack(alignment: .leading, spacing: 14) {
+                if !state.hasAPIKey {
+                    setupSection
+                } else {
+                    balanceSection
+                    spendSection
+                    if let message = state.errorMessage {
+                        errorView(message)
                     }
-
-                    if showSettings {
-                        Divider()
-                        settingsSection
-                    }
+                    metadataSection
                 }
-                .padding(14)
-                .background(
-                    GeometryReader { proxy in
-                        Color.clear.preference(
-                            key: ContentHeightKey.self,
-                            value: proxy.size.height
-                        )
-                    }
-                )
+
+                if showSettings {
+                    Divider()
+                    settingsSection
+                }
             }
-            .frame(height: min(max(contentHeight, 1), 470))
-            .onPreferenceChange(ContentHeightKey.self) { height in
-                contentHeight = height
-            }
+            .padding(14)
 
             Divider()
             footer
@@ -352,13 +337,5 @@ struct MenuBarView: View {
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
-    }
-}
-
-private struct ContentHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
     }
 }

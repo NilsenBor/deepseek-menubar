@@ -115,7 +115,7 @@ Resources/icon-1024.png           icon source
 Scripts/build-app.sh              builds the .app bundle and signs it ad-hoc
 Scripts/make-icon.py              generates the icon
 Sources/DeepSeekBalance/
-  DeepSeekBalanceApp.swift        @main, MenuBarExtra
+  DeepSeekBalanceApp.swift        @main, NSStatusItem, NSPopover
   MenuBarView.swift               popover: balance, spend, settings
   AppState.swift                  state, refresh, timer, launch at login
   DeepSeekClient.swift            /user/balance request and error handling
