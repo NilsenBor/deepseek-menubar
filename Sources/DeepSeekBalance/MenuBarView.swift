@@ -6,6 +6,7 @@ struct MenuBarView: View {
 
     @State private var draftKey = ""
     @State private var showSettings = false
+    @State private var contentHeight: CGFloat = 320
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,8 +32,19 @@ struct MenuBarView: View {
                     }
                 }
                 .padding(14)
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: ContentHeightKey.self,
+                            value: proxy.size.height
+                        )
+                    }
+                )
             }
-            .frame(maxHeight: 470)
+            .frame(height: min(max(contentHeight, 1), 470))
+            .onPreferenceChange(ContentHeightKey.self) { height in
+                contentHeight = height
+            }
 
             Divider()
             footer
@@ -340,5 +352,13 @@ struct MenuBarView: View {
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+private struct ContentHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
     }
 }
